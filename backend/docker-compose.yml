@@ -1,0 +1,40 @@
+version: "3.8"
+
+services:
+  db:
+    image: postgres:15
+    container_name: diagnostico_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-diagnostico}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-diagnostico123}
+      POSTGRES_DB: ${POSTGRES_DB:-diagnostico}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+    container_name: diagnostico_backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-diagnostico}:${POSTGRES_PASSWORD:-diagnostico123}@db:5432/${POSTGRES_DB:-diagnostico}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ../frontend
+    container_name: diagnostico_frontend
+    restart: unless-stopped
+    ports:
+      - "5500:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
